@@ -1,3 +1,7 @@
+### 0.3.5: 2026-12-14
+
+* Let the page read the screen work area
+
 ### 0.3.4: 2026-12-14
 
 * Keep sounds in Work and Personal Focus

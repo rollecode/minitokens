@@ -1,6 +1,6 @@
 ### 0.2.1: 2026-12-14
 
-* Play local sounds, open sessions in WezTerm
+* Play local sounds, open sessions, glow for attention
 
 ### 0.2.0: 2026-12-14
 

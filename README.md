@@ -11,7 +11,7 @@
   <b>🔥 Today's tokens and your Claude Code sessions in one small window that stays on top.</b>
 </p>
 
-<img src="docs/cards.png" alt="Three cards: a permission prompt with Allow and Deny, a question with its options, and a finished session, each glowing yellow or green">
+<img width="838" height="357" alt="image" src="https://github.com/user-attachments/assets/43670d4a-5575-4834-8a8c-661f9f813f4b" />
 
 <b>Claude Code asks for permission, asks a question or finishes in some terminal on some machine, and you notice ten minutes later.</b> minitokens is a frameless window for [token-of-time](https://github.com/rollecode/token-of-time). It shows today's tokens, the running agents and one plan's week, and when a session on any connected host needs you, the window turns into that session's card and glows.
 

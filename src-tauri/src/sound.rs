@@ -1,9 +1,9 @@
 use std::process::Command;
 
 #[cfg(target_os = "macos")]
-const PLAYER: &str = "afplay";
+const PLAYERS: &[&str] = &["afplay"];
 #[cfg(not(target_os = "macos"))]
-const PLAYER: &str = "paplay";
+const PLAYERS: &[&str] = &["pw-play", "paplay", "aplay"];
 
 /// Plays `~/.config/minitokens/sounds/<name>.wav` when there is one. The app ships no sounds of its own.
 #[tauri::command]
@@ -18,7 +18,10 @@ pub fn play_sound(name: String) {
         return;
     }
     // Reaped on its own thread, so finished players leave no zombie processes.
-    if let Ok(mut child) = Command::new(PLAYER).arg(file).spawn() {
-        std::thread::spawn(move || child.wait());
+    for player in PLAYERS {
+        if let Ok(mut child) = Command::new(player).arg(&file).spawn() {
+            std::thread::spawn(move || child.wait());
+            return;
+        }
     }
 }

@@ -1,3 +1,7 @@
+### 0.3.0: 2026-12-14
+
+* Add Linux terminals and sounds, README
+
 ### 0.2.1: 2026-12-14
 
 * Play local sounds, open sessions, glow for attention

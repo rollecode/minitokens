@@ -1,3 +1,7 @@
+### 0.3.2: 2026-12-14
+
+* Ask for Accessibility, raise only the session window
+
 ### 0.3.1: 2026-12-14
 
 * Raise the session window on Open, publish release packages

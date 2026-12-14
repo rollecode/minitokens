@@ -11,9 +11,12 @@
   <b>🔥 Today's tokens and your Claude Code sessions in one small window that stays on top.</b>
 </p>
 
-<img width="838" height="357" alt="image" src="https://github.com/user-attachments/assets/43670d4a-5575-4834-8a8c-661f9f813f4b" />
+<img width="838" height="347" alt="image" src="https://github.com/user-attachments/assets/b84bd8b4-9b6c-4380-8a9c-4cff10d6232f" />
 
-<b>Claude Code asks for permission, asks a question or finishes in some terminal on some machine, and you notice ten minutes later.</b> minitokens is a frameless window for [token-of-time](https://github.com/rollecode/token-of-time). It shows today's tokens, the running agents and one plan's week, and when a session on any connected host needs you, the window turns into that session's card and glows.
+<p>
+  <br>
+  <b>Claude Code asks for permission, asks a question or finishes in some terminal on some machine, and you notice ten minutes later.</b> minitokens is a frameless window for [token-of-time](https://github.com/rollecode/token-of-time). It shows today's tokens, the running agents and one plan's week, and when a session on any connected host needs you, the window turns into that session's card and glows.
+</p>
 
 ## Quick install with Claude Code or another AI agent
 

@@ -68,6 +68,11 @@ fn focus_pane(pane: &str) -> bool {
     if !wezterm(&["cli", "activate-pane", "--pane-id", pane]) {
         return false;
     }
+    if !crate::access::trusted(crate::access::Ask::Quiet) {
+        crate::access::request();
+        raise();
+        return true;
+    }
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
@@ -75,11 +80,11 @@ fn focus_pane(pane: &str) -> bool {
     let marker = format!("minitokens-{nanos}");
     set_title(&tty, &marker);
     std::thread::sleep(std::time::Duration::from_millis(150));
-    // Needs Accessibility for minitokens; without it the app still comes forward.
+    // Raised first, so activating brings this window and not every WezTerm window.
     let script = format!(
         r#"tell application "System Events" to tell (first process whose bundle identifier is "com.github.wez.wezterm")
-  set frontmost to true
   perform action "AXRaise" of (first window whose name contains "{marker}")
+  set frontmost to true
 end tell"#
     );
     let raised = Command::new("osascript")

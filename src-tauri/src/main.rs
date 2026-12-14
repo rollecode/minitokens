@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(target_os = "macos")]
+mod access;
 mod config;
 mod hosts;
 mod session;
@@ -43,6 +45,8 @@ fn page_url(cfg: &config::Config) -> Result<Url, String> {
 }
 
 fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
+    #[cfg(target_os = "macos")]
+    access::trusted(access::Ask::Prompt);
     let cfg = config::load()?;
     let url = page_url(&cfg)?;
     let origin = url.origin();

@@ -1,3 +1,7 @@
+### 0.2.0: 2026-12-14
+
+* Add settings for connecting hosts and answering prompts
+
 ### 0.1.2: 2026-12-14
 
 * Let the close button quit the app

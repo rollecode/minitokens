@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod config;
+mod hosts;
 
 use std::process::Command;
 
@@ -30,8 +31,13 @@ fn page_url(cfg: &config::Config) -> Result<Url, String> {
         ("seat", &cfg.seat),
         ("dashboard", &cfg.dashboard),
     ];
-    Url::parse_with_params(&format!("{}/mini.html", cfg.server), params)
-        .map_err(|e| format!("Bad server address: {e}"))
+    let mut url = Url::parse_with_params(&format!("{}/mini.html", cfg.server), params)
+        .map_err(|e| format!("Bad server address: {e}"))?;
+    // A fragment never reaches the server or its logs.
+    if !cfg.admin.is_empty() {
+        url.set_fragment(Some(&format!("admin={}", cfg.admin)));
+    }
+    Ok(url)
 }
 
 fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
@@ -39,14 +45,19 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let url = page_url(&cfg)?;
     let origin = url.origin();
 
-    // The page comes from the server, so it needs these grants to drag and close its own window.
+    // The page comes from the server, so it needs these grants for its own window and the hosts.
     let remote = format!("{}/*", cfg.server);
     app.add_capability(
         CapabilityBuilder::new("server-page")
             .remote(remote)
             .window(LABEL)
             .permission("core:window:allow-start-dragging")
-            .permission("core:window:allow-close"),
+            .permission("core:window:allow-close")
+            .permission("core:window:allow-set-size")
+            .permission("allow-hosts-status")
+            .permission("allow-hooks-set")
+            .permission("allow-host-add")
+            .permission("allow-host-remove"),
     )?;
 
     WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(url))
@@ -77,6 +88,12 @@ fn main() {
                 .with_state_flags(StateFlags::POSITION)
                 .build(),
         )
+        .invoke_handler(tauri::generate_handler![
+            hosts::hosts_status,
+            hosts::hooks_set,
+            hosts::host_add,
+            hosts::host_remove
+        ])
         .setup(setup)
         .run(tauri::generate_context!())
         .unwrap_or_else(|e| {

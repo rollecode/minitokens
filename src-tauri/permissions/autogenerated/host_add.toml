@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-host-add"
+description = "Enables the host_add command without any pre-configured scope."
+commands.allow = ["host_add"]
+
+[[permission]]
+identifier = "deny-host-add"
+description = "Denies the host_add command without any pre-configured scope."
+commands.deny = ["host_add"]

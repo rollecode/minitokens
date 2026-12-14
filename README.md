@@ -102,7 +102,7 @@ Each host needs the token-of-time binary and a collector config. Settings adds h
 
 ### Sounds
 
-The app ships no sounds. Put your own `.wav` files in `~/.config/minitokens/sounds/`: `approval.wav` for permission prompts, `question.wav` for questions and waiting sessions, `finish.wav`, `error.wav`, and `approve.wav` after you answer. Missing files stay silent. On a Mac, sounds also stay silent while a Focus or Do Not Disturb is on.
+The app ships no sounds. Put your own `.wav` files in `~/.config/minitokens/sounds/`: `approval.wav` for permission prompts, `question.wav` for questions and waiting sessions, `finish.wav`, `error.wav`, and `approve.wav` after you answer. Missing files stay silent. On a Mac, sounds also stay silent while a Focus or Do Not Disturb is on. macOS keeps the Focus status behind Full Disk Access, so switch minitokens on under Privacy & Security > Full Disk Access; without it the sounds always play.
 
 ### Terminals
 

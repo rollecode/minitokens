@@ -32,6 +32,68 @@ fn raise() {
 #[cfg(not(target_os = "macos"))]
 fn raise() {}
 
+/// The pane's tty and title, from `wezterm cli list`.
+fn pane_info(pane: &str) -> Option<(String, String)> {
+    let out = Command::new(WEZTERM)
+        .args(["cli", "list", "--format", "json"])
+        .output()
+        .ok()?;
+    let panes: Vec<serde_json::Value> = serde_json::from_slice(&out.stdout).ok()?;
+    let found = panes.iter().find(|p| p["pane_id"].to_string().as_str() == pane)?;
+    Some((
+        found["tty_name"].as_str()?.to_string(),
+        found["title"].as_str().unwrap_or("").to_string(),
+    ))
+}
+
+/// OSC 2 on the pane's own tty: WezTerm shows it as the pane's, and so the window's, title.
+fn set_title(tty: &str, title: &str) {
+    use std::io::Write;
+    if let Ok(mut f) = std::fs::OpenOptions::new().write(true).open(tty) {
+        let _ = write!(f, "\x1b]2;{title}\x07");
+    }
+}
+
+/// Switches to the pane and raises its own window: `activate-pane` alone stays inside the window,
+/// and activating WezTerm brings back whichever window was used last.
+#[cfg(target_os = "macos")]
+fn focus_pane(pane: &str) -> bool {
+    let Some((tty, title)) = pane_info(pane) else {
+        return false;
+    };
+    if !wezterm(&["cli", "activate-pane", "--pane-id", pane]) {
+        return false;
+    }
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let marker = format!("minitokens-{nanos}");
+    set_title(&tty, &marker);
+    std::thread::sleep(std::time::Duration::from_millis(150));
+    // Needs Accessibility for minitokens; without it the app still comes forward.
+    let script = format!(
+        r#"tell application "System Events" to tell (first process whose bundle identifier is "com.github.wez.wezterm")
+  set frontmost to true
+  perform action "AXRaise" of (first window whose name contains "{marker}")
+end tell"#
+    );
+    let raised = Command::new("osascript")
+        .args(["-e", &script])
+        .status()
+        .is_ok_and(|s| s.success());
+    set_title(&tty, &title);
+    if !raised {
+        raise();
+    }
+    true
+}
+
+#[cfg(not(target_os = "macos"))]
+fn focus_pane(pane: &str) -> bool {
+    wezterm(&["cli", "activate-pane", "--pane-id", pane])
+}
+
 /// A new terminal running `cmd` (or a shell when empty) in `cwd`: a WezTerm tab when WezTerm runs, else a new window.
 fn spawn(cwd: &str, cmd: &[&str]) {
     let mut args = vec!["cli", "spawn"];
@@ -83,8 +145,7 @@ pub fn open_session(machine: String, pane: String, cwd: String) -> Result<(), St
 
     if host.ssh.is_empty() {
         let digits = !pane.is_empty() && pane.chars().all(|c| c.is_ascii_digit());
-        if digits && wezterm(&["cli", "activate-pane", "--pane-id", &pane]) {
-            raise();
+        if digits && focus_pane(&pane) {
             return Ok(());
         }
         spawn(&cwd, &[]);

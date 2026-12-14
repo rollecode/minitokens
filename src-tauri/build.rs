@@ -1,4 +1,10 @@
-const COMMANDS: &[&str] = &["hosts_status", "hooks_set", "host_add", "host_remove"];
+const COMMANDS: &[&str] = &[
+    "hosts_status",
+    "hooks_set",
+    "host_add",
+    "host_remove",
+    "play_sound",
+];
 
 fn main() {
     tauri_build::try_build(

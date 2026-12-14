@@ -1,3 +1,7 @@
+### 0.2.1: 2026-12-14
+
+* Play local sounds for new cards
+
 ### 0.2.0: 2026-12-14
 
 * Add settings for connecting hosts and answering prompts

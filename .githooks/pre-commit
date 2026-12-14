@@ -1,0 +1,4 @@
+#!/bin/sh
+# CI fails on unformatted Rust, so catch it before the commit.
+git diff --cached --name-only --diff-filter=ACM | grep -q '\.rs$' || exit 0
+(cd src-tauri && cargo fmt --check) || { echo "Run cargo fmt in src-tauri first."; exit 1; }

@@ -6,9 +6,10 @@ name: Check
     branches: [main]
   pull_request:
 
+# A newer push cancels an older run still going, so one bad push sends one failure.
 concurrency:
-  group: check-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   CARGO_TERM_COLOR: always

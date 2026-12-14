@@ -1,3 +1,7 @@
+### 0.1.2: 2026-12-14
+
+* Let the close button quit the app
+
 ### 0.1.1: 2026-12-14
 
 * Fit the taller page, remember only the position

@@ -5,11 +5,14 @@ mod config;
 use std::process::Command;
 
 use tauri::ipc::CapabilityBuilder;
-use tauri_plugin_window_state::StateFlags;
 use tauri::{App, LogicalSize, Manager, Url, WebviewUrl, WebviewWindowBuilder};
+use tauri_plugin_window_state::StateFlags;
 
 const LABEL: &str = "main";
-const SIZE: LogicalSize<f64> = LogicalSize { width: 300.0, height: 236.0 };
+const SIZE: LogicalSize<f64> = LogicalSize {
+    width: 300.0,
+    height: 284.0,
+};
 #[cfg(target_os = "macos")]
 const OPENER: &str = "open";
 #[cfg(not(target_os = "macos"))]
@@ -22,8 +25,13 @@ fn open_in_browser(url: &Url) {
 }
 
 fn page_url(cfg: &config::Config) -> Result<Url, String> {
-    let params = [("token", &cfg.token), ("seat", &cfg.seat), ("dashboard", &cfg.dashboard)];
-    Url::parse_with_params(&format!("{}/mini.html", cfg.server), params).map_err(|e| format!("Bad server address: {e}"))
+    let params = [
+        ("token", &cfg.token),
+        ("seat", &cfg.seat),
+        ("dashboard", &cfg.dashboard),
+    ];
+    Url::parse_with_params(&format!("{}/mini.html", cfg.server), params)
+        .map_err(|e| format!("Bad server address: {e}"))
 }
 
 fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
@@ -31,10 +39,14 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let url = page_url(&cfg)?;
     let origin = url.origin();
 
-    // The page comes from the server, so it needs this grant to drag its own window.
+    // The page comes from the server, so it needs these grants to drag and close its own window.
     let remote = format!("{}/*", cfg.server);
     app.add_capability(
-        CapabilityBuilder::new("server-page").remote(remote).window(LABEL).permission("core:window:allow-start-dragging"),
+        CapabilityBuilder::new("server-page")
+            .remote(remote)
+            .window(LABEL)
+            .permission("core:window:allow-start-dragging")
+            .permission("core:window:allow-close"),
     )?;
 
     WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(url))
@@ -60,7 +72,11 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
 
 fn main() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_window_state::Builder::default().with_state_flags(StateFlags::POSITION).build())
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(StateFlags::POSITION)
+                .build(),
+        )
         .setup(setup)
         .run(tauri::generate_context!())
         .unwrap_or_else(|e| {

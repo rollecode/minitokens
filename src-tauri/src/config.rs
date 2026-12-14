@@ -24,8 +24,10 @@ pub fn path() -> PathBuf {
 
 pub fn load() -> Result<Config, String> {
     let path = path();
-    let text = std::fs::read_to_string(&path).map_err(|e| format!("Cannot read {}: {e}", path.display()))?;
-    let mut cfg: Config = toml::from_str(&text).map_err(|e| format!("Cannot parse {}: {e}", path.display()))?;
+    let text = std::fs::read_to_string(&path)
+        .map_err(|e| format!("Cannot read {}: {e}", path.display()))?;
+    let mut cfg: Config =
+        toml::from_str(&text).map_err(|e| format!("Cannot parse {}: {e}", path.display()))?;
     cfg.server = cfg.server.trim_end_matches('/').to_string();
     if cfg.dashboard.is_empty() {
         cfg.dashboard = cfg.server.clone();

@@ -94,7 +94,7 @@ jobs:
 
       - name: Attach to the release
         shell: bash
-        run: find src-tauri/target/release/bundle \( -name '*.deb' -o -name '*.AppImage' -o -name '*.dmg' -o -name '*.app.zip' \) -exec gh release upload "$TAG" {} --clobber \;
+        run: find src-tauri/target/release/bundle -name 'minitokens*' \( -name '*.deb' -o -name '*.AppImage' -o -name '*.dmg' -o -name '*.app.zip' \) -exec gh release upload "$TAG" {} --clobber \;
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release.outputs.tag }}

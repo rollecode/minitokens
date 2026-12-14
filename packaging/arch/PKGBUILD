@@ -1,0 +1,19 @@
+# Arch package made from the release .deb: the same binary, on the system's own WebKitGTK and GTK.
+# The release workflow sets VERSION and URL and puts the .deb here as app.deb.
+pkgname=minitokens
+pkgver=${VERSION:?}
+pkgrel=1
+pkgdesc='A small always-on-top window for token-of-time and Claude Code prompts'
+arch=(x86_64)
+url=${URL:?}
+license=(custom)
+depends=(webkit2gtk-4.1 gtk3)
+optdepends=('wezterm: open sessions in their pane' 'foot: open sessions without WezTerm' 'pipewire: sounds')
+source=(app.deb)
+noextract=(app.deb)
+sha256sums=(SKIP)
+options=(!debug)
+
+package() {
+  bsdtar -xOf app.deb 'data.tar*' | bsdtar -xf - -C "$pkgdir"
+}

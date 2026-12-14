@@ -1,7 +1,7 @@
 <h1>🪟 minitokens</h1>
 
 <p>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.3.0-e0794f?style=for-the-badge" alt="Version 0.3.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.3.1-e0794f?style=for-the-badge" alt="Version 0.3.1"></a>
   <img src="https://img.shields.io/badge/Tauri-24C8D8?style=for-the-badge&logo=tauri&logoColor=white" alt="Tauri">
   <img src="https://img.shields.io/badge/Rust-CE422B?style=for-the-badge&logo=rust&logoColor=white" alt="Rust">
   <img src="https://img.shields.io/badge/macOS%20and%20Linux-333333?style=for-the-badge&logo=linux&logoColor=white" alt="macOS and Linux">
@@ -104,6 +104,17 @@ The app ships no sounds. Put your own `.wav` files in `~/.config/minitokens/soun
 ### Terminals
 
 Open uses WezTerm when it runs. On Linux without WezTerm it opens `$TERMINAL`, or foot.
+
+## Install
+
+Download from [Releases](https://github.com/rollecode/minitokens/releases/latest):
+
+- macOS: the `.dmg`, or the zipped `.app`. The app is not signed, so clear the download flag once: `xattr -dr com.apple.quarantine /Applications/minitokens.app`
+- Debian and Ubuntu: the `.deb`
+- Arch: the `.pkg.tar.zst`, with `sudo pacman -U`
+- Any Linux: the `.AppImage`
+
+On a Mac, Open raises the session's own WezTerm window through System Events, so macOS asks once to let minitokens control your computer (Accessibility). Without it Open still brings WezTerm forward.
 
 ## Build
 

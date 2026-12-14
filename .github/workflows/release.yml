@@ -1,0 +1,125 @@
+---
+name: Release
+
+"on":
+  push:
+    branches: [main]
+    paths:
+      - 'CHANGELOG.md'
+  workflow_dispatch:
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      created: ${{ steps.check.outputs.exists == 'false' }}
+      tag: v${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Get version from CHANGELOG
+        id: version
+        run: |
+          VERSION=$(grep -m1 '^### [0-9]' CHANGELOG.md | sed 's/### \([0-9.]*\).*/\1/')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Found version: $VERSION"
+
+      - name: Check if release exists
+        if: steps.version.outputs.version != ''
+        id: check
+        run: |
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+
+      # A file, not an output, so a backtick or quote in the changelog never runs as a command.
+      - name: Extract release notes
+        if: steps.check.outputs.exists == 'false'
+        run: awk '/^### [0-9]/{if(p) exit; p=1; next} p' CHANGELOG.md > "$RUNNER_TEMP/release-notes.md"
+
+      - name: Create release
+        if: steps.check.outputs.exists == 'false'
+        run: gh release create "v$VERSION" --title "$VERSION" --notes-file "$RUNNER_TEMP/release-notes.md"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+
+  build:
+    needs: release
+    if: needs.release.outputs.created == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            bundles: deb,appimage
+          - os: macos-latest
+            bundles: app,dmg
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Build the app
+        working-directory: src-tauri
+        run: npx --yes @tauri-apps/cli@2 build --bundles ${{ matrix.bundles }}
+
+      # The .app is a folder, so it goes up zipped.
+      - name: Zip the macOS app
+        if: runner.os == 'macOS'
+        run: |
+          cd src-tauri/target/release/bundle/macos
+          ditto -c -k --keepParent minitokens.app "minitokens_${TAG#v}_aarch64.app.zip"
+        env:
+          TAG: ${{ needs.release.outputs.tag }}
+
+      - name: Attach to the release
+        shell: bash
+        run: find src-tauri/target/release/bundle \( -name '*.deb' -o -name '*.AppImage' -o -name '*.dmg' -o -name '*.app.zip' \) -exec gh release upload "$TAG" {} --clobber \;
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release.outputs.tag }}
+
+  # The .deb's binary repackaged for Arch, so it runs on the system's own WebKitGTK and GTK.
+  arch:
+    needs: [release, build]
+    if: always() && needs.release.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the Arch package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release.outputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          pacman -Syu --noconfirm --needed base-devel github-cli
+          useradd -m builder
+          mkdir /build && cp packaging/arch/PKGBUILD /build/
+          gh release download "$TAG" -R "$REPO" -p '*.deb' -O /build/app.deb
+          chown -R builder /build
+          su builder -c "cd /build && VERSION=${TAG#v} URL=https://github.com/$REPO makepkg -d --noconfirm"
+          gh release upload "$TAG" /build/*.pkg.tar.zst --clobber -R "$REPO"

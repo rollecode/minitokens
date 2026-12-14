@@ -33,13 +33,16 @@ fn raise() {
 fn raise() {}
 
 /// The pane's tty and title, from `wezterm cli list`.
+#[cfg(target_os = "macos")]
 fn pane_info(pane: &str) -> Option<(String, String)> {
     let out = Command::new(WEZTERM)
         .args(["cli", "list", "--format", "json"])
         .output()
         .ok()?;
     let panes: Vec<serde_json::Value> = serde_json::from_slice(&out.stdout).ok()?;
-    let found = panes.iter().find(|p| p["pane_id"].to_string().as_str() == pane)?;
+    let found = panes
+        .iter()
+        .find(|p| p["pane_id"].to_string().as_str() == pane)?;
     Some((
         found["tty_name"].as_str()?.to_string(),
         found["title"].as_str().unwrap_or("").to_string(),
@@ -47,6 +50,7 @@ fn pane_info(pane: &str) -> Option<(String, String)> {
 }
 
 /// OSC 2 on the pane's own tty: WezTerm shows it as the pane's, and so the window's, title.
+#[cfg(target_os = "macos")]
 fn set_title(tty: &str, title: &str) {
     use std::io::Write;
     if let Ok(mut f) = std::fs::OpenOptions::new().write(true).open(tty) {

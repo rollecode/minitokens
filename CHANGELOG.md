@@ -1,3 +1,7 @@
+### 0.3.1: 2026-12-14
+
+* Raise the session window on Open, publish release packages
+
 ### 0.3.0: 2026-12-14
 
 * Add Linux terminals and sounds, README

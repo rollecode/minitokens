@@ -1,3 +1,7 @@
+### 0.3.3: 2026-12-14
+
+* Keep sounds quiet during macOS Focus
+
 ### 0.3.2: 2026-12-14
 
 * Ask for Accessibility, raise only the session window

@@ -3,6 +3,8 @@
 #[cfg(target_os = "macos")]
 mod access;
 mod config;
+#[cfg(target_os = "macos")]
+mod focus;
 mod hosts;
 mod session;
 mod sound;

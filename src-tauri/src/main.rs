@@ -2,6 +2,7 @@
 
 mod config;
 mod hosts;
+mod session;
 mod sound;
 
 use std::process::Command;
@@ -59,7 +60,8 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
             .permission("allow-hooks-set")
             .permission("allow-host-add")
             .permission("allow-host-remove")
-            .permission("allow-play-sound"),
+            .permission("allow-play-sound")
+            .permission("allow-open-session"),
     )?;
 
     WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(url))
@@ -95,7 +97,8 @@ fn main() {
             hosts::hooks_set,
             hosts::host_add,
             hosts::host_remove,
-            sound::play_sound
+            sound::play_sound,
+            session::open_session
         ])
         .setup(setup)
         .run(tauri::generate_context!())

@@ -4,6 +4,7 @@ const COMMANDS: &[&str] = &[
     "host_add",
     "host_remove",
     "play_sound",
+    "open_session",
 ];
 
 fn main() {

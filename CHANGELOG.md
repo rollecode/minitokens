@@ -1,6 +1,6 @@
 ### 0.2.1: 2026-12-14
 
-* Play local sounds for new cards
+* Play local sounds, open sessions in WezTerm
 
 ### 0.2.0: 2026-12-14
 

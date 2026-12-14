@@ -1,5 +1,11 @@
-//! Whether a macOS Focus, Do Not Disturb included, is on: sounds stay quiet while one is.
+//! Whether macOS Do Not Disturb or Sleep is on: sounds stay quiet while one is.
+//! Other Focus modes (Work, Personal) keep sounds, as Work runs all workday.
 use std::path::PathBuf;
+
+const QUIET: [&str; 2] = [
+    "com.apple.donotdisturb.mode.default",
+    "com.apple.sleep.sleep-mode",
+];
 
 /// macOS lists the Focus modes in force here; an ended one leaves this list.
 fn assertions() -> Option<PathBuf> {
@@ -17,26 +23,29 @@ fn active(text: &str) -> bool {
     let Ok(json) = serde_json::from_str::<serde_json::Value>(text) else {
         return false;
     };
-    json["data"].as_array().into_iter().flatten().any(|d| {
-        d["storeAssertionRecords"]
-            .as_array()
-            .is_some_and(|a| !a.is_empty())
-    })
+    let records = json["data"].as_array().into_iter().flatten();
+    records
+        .flat_map(|d| d["storeAssertionRecords"].as_array().into_iter().flatten())
+        .filter_map(|r| r["assertionDetails"]["assertionDetailsModeIdentifier"].as_str())
+        .any(|mode| QUIET.contains(&mode))
 }
 
 #[cfg(test)]
 mod tests {
     use super::active;
 
+    fn with(mode: &str) -> String {
+        format!(
+            r#"{{"data":[{{"storeAssertionRecords":[{{"assertionDetails":{{"assertionDetailsModeIdentifier":"{mode}"}}}}]}}]}}"#
+        )
+    }
+
     #[test]
-    fn a_focus_in_force_is_on() {
-        assert!(active(
-            r#"{"data":[{"storeAssertionRecords":[{"assertionDetails":{}}]}]}"#
-        ));
-        assert!(!active(
-            r#"{"data":[{"storeAssertionRecords":[],"storeInvalidationRecords":[{}]}]}"#
-        ));
-        assert!(!active(r#"{"data":[{}]}"#));
+    fn only_do_not_disturb_and_sleep_are_quiet() {
+        assert!(active(&with("com.apple.donotdisturb.mode.default")));
+        assert!(active(&with("com.apple.sleep.sleep-mode")));
+        assert!(!active(&with("com.apple.focus.work")));
+        assert!(!active(r#"{"data":[{"storeAssertionRecords":[]}]}"#));
         assert!(!active("not json"));
     }
 }

@@ -1,3 +1,7 @@
+### 0.3.4: 2026-12-14
+
+* Keep sounds in Work and Personal Focus
+
 ### 0.3.3: 2026-12-14
 
 * Keep sounds quiet during macOS Focus

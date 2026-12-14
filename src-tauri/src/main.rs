@@ -5,10 +5,11 @@ mod config;
 use std::process::Command;
 
 use tauri::ipc::CapabilityBuilder;
+use tauri_plugin_window_state::StateFlags;
 use tauri::{App, LogicalSize, Manager, Url, WebviewUrl, WebviewWindowBuilder};
 
 const LABEL: &str = "main";
-const SIZE: LogicalSize<f64> = LogicalSize { width: 280.0, height: 168.0 };
+const SIZE: LogicalSize<f64> = LogicalSize { width: 300.0, height: 236.0 };
 #[cfg(target_os = "macos")]
 const OPENER: &str = "open";
 #[cfg(not(target_os = "macos"))]
@@ -59,7 +60,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
 
 fn main() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(tauri_plugin_window_state::Builder::default().with_state_flags(StateFlags::POSITION).build())
         .setup(setup)
         .run(tauri::generate_context!())
         .unwrap_or_else(|e| {

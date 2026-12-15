@@ -38,7 +38,7 @@ Do not print any tokens in the chat.
 
 ### 🔥 Tokens today
 
-Today's tokens with the dashboard's fire and trend, how many agents run right now, and one plan's week with the pace line and where it ends tomorrow at 06:00. Pick the plan from the menu beside its name. A click opens the dashboard, a drag moves the window.
+Today's tokens with the dashboard's fire and trend, how many agents run right now, and one plan's week with the pace line and where it ends tomorrow at 06:00. Pick the plan from the menu beside its name. Drag anywhere on the card to move the window. The arrow beside the cog opens the dashboard.
 
 ### 🔔 Questions and notices
 
@@ -92,7 +92,7 @@ The window is the server's own `/mini.html`, so every machine that reports to th
 server = "http://127.0.0.1:8790"   # the token-of-time server, such as through an ssh tunnel
 token = "..."                      # read_token from the server's server.toml
 admin = "..."                      # admin_token, to answer prompts from the window; leave out to only watch
-dashboard = "https://example.com"  # opened on a click, defaults to server
+dashboard = "https://example.com"  # opened by the arrow button, defaults to server
 seat = "Claude Team seat"          # a plan reading's name, the fullest Claude plan when empty
 
 [[hosts]]

@@ -1,3 +1,7 @@
+### 0.5.1: 2026-12-15
+
+* Show the gear beside Settings on macOS 27
+
 ### 0.5.0: 2026-12-15
 
 * Close to the menu bar by default

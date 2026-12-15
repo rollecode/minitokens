@@ -1,10 +1,6 @@
 //! The Dock and menu bar icons, and what closing the window does.
 
-use objc2::rc::Retained;
-use objc2::runtime::NSObjectProtocol;
-use objc2::{MainThreadMarker, msg_send, sel};
-use objc2_app_kit::NSStatusItem;
-use tauri::menu::{CheckMenuItem, IconMenuItem, Menu, MenuItem, NativeIcon, PredefinedMenuItem};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{ActivationPolicy, AppHandle, Manager, WebviewWindow};
 
@@ -40,35 +36,15 @@ pub fn apply(app: &AppHandle) -> tauri::Result<()> {
         return Ok(());
     }
     let menu = menu(app, &now)?;
-    let tray = match app.tray_by_id(TRAY) {
-        Some(tray) => {
-            tray.set_menu(Some(menu))?;
-            tray
-        }
+    match app.tray_by_id(TRAY) {
+        Some(tray) => tray.set_menu(Some(menu)),
         None => TrayIconBuilder::with_id(TRAY)
             .icon_templated(tauri::include_image!("icons/tray.png"))
             .tooltip("minitokens")
             .menu(&menu)
             .on_menu_event(|app, event| picked(app, event.id().as_ref()))
-            .build(app)?,
-    };
-    tray.with_inner_tray_icon(|inner| show_gear(inner.ns_status_item()))
-}
-
-/// macOS 27 hides menu item images unless an item asks for its own to show.
-fn show_gear(status_item: Option<Retained<NSStatusItem>>) {
-    const VISIBLE: isize = 1;
-    let setter = sel!(setPreferredImageVisibility:);
-    let Some(main) = MainThreadMarker::new() else {
-        return;
-    };
-    let Some(menu) = status_item.and_then(|item| item.menu(main)) else {
-        return eprintln!("No menu bar menu to show the gear in");
-    };
-    for item in menu.itemArray() {
-        if item.image().is_some() && item.respondsToSelector(setter) {
-            let _: () = unsafe { msg_send![&item, setPreferredImageVisibility: VISIBLE] };
-        }
+            .build(app)
+            .map(|_| ()),
     }
 }
 
@@ -95,13 +71,12 @@ fn menu(app: &AppHandle, now: &settings::Switches) -> tauri::Result<Menu<tauri::
         )?)?;
     }
     menu.append(&line()?)?;
-    let gear = Some(NativeIcon::SmartBadge);
-    menu.append(&IconMenuItem::with_id_and_native_icon(
+    // A character, as macOS 27 hides menu item images.
+    menu.append(&MenuItem::with_id(
         app,
         SETTINGS,
-        "Settings",
+        "\u{2699}\u{FE0E}  Settings",
         true,
-        gear,
         Some("Cmd+,"),
     )?)?;
     menu.append(&MenuItem::with_id(app, QUIT, "Quit", true, None::<&str>)?)?;

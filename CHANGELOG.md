@@ -1,3 +1,8 @@
+### 0.6.2: 2026-12-15
+
+* Offer every card source in the plan menu
+* Remove the menu's selected border and edge gaps
+
 ### 0.6.1: 2026-12-15
 
 * Drag the window from anywhere, open the dashboard by arrow

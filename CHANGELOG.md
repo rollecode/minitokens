@@ -1,3 +1,8 @@
+### 0.6.3: 2026-12-15
+
+* Size the plan menu to its longest item
+* Show 3 menu rows at a time in mini, scroll the rest
+
 ### 0.6.2: 2026-12-15
 
 * Offer every card source in the plan menu

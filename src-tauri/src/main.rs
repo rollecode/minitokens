@@ -100,10 +100,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         })
         .build()?;
     #[cfg(target_os = "macos")]
-    {
-        icons::set_dock(app.handle(), cfg.dock)?;
-        icons::set_menubar(app.handle(), cfg.menubar)?;
-    }
+    icons::apply(app.handle())?;
     Ok(())
 }
 
@@ -125,9 +122,28 @@ fn main() {
             settings::app_setting_set
         ])
         .setup(setup)
-        .run(tauri::generate_context!())
+        .on_window_event(|window, event| {
+            #[cfg(target_os = "macos")]
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event
+                && icons::close_to_menubar(window.app_handle())
+            {
+                api.prevent_close();
+            }
+            let _ = (window, event);
+        })
+        .build(tauri::generate_context!())
         .unwrap_or_else(|e| {
             eprintln!("minitokens: {e}");
             std::process::exit(1);
+        })
+        .run(|app, event| {
+            // Opening the app again, from the Dock or Finder, brings a closed window back.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = event
+                && let Err(e) = icons::show(app)
+            {
+                eprintln!("Cannot show the window: {e}");
+            }
+            let _ = (app, event);
         });
 }

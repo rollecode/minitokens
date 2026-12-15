@@ -29,6 +29,13 @@ pub struct Config {
     /// Show an icon in the menu bar.
     #[serde(default)]
     pub menubar: bool,
+    /// Closing the window keeps the app in the menu bar.
+    #[serde(default = "on")]
+    pub close_to_menubar: bool,
+}
+
+fn on() -> bool {
+    true
 }
 
 pub fn path() -> PathBuf {

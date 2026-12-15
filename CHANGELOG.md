@@ -1,3 +1,9 @@
+### 0.5.0: 2026-12-15
+
+* Close to the menu bar by default
+* Add switches and Settings to the menu bar icon
+* Draw the menu bar icon like the logo
+
 ### 0.4.0: 2026-12-15
 
 * Add open at login, Dock icon and menu bar icon settings

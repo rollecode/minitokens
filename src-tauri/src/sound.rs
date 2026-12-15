@@ -5,9 +5,12 @@ const PLAYERS: &[&str] = &["afplay"];
 #[cfg(not(target_os = "macos"))]
 const PLAYERS: &[&str] = &["pw-play", "paplay", "aplay"];
 
-/// Plays `~/.config/minitokens/sounds/<name>.wav` when there is one and no Focus is on. The app ships no sounds of its own.
+/// Plays `~/.config/minitokens/sounds/<name>.wav` when there is one, no Focus is on and the window shows. The app ships no sounds of its own.
 #[tauri::command]
-pub fn play_sound(name: String) {
+pub fn play_sound(window: tauri::WebviewWindow, name: String) {
+    if !window.is_visible().unwrap_or(true) {
+        return;
+    }
     if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
         return;
     }

@@ -1,7 +1,7 @@
 <h1>🪟 minitokens</h1>
 
 <p>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.4.0-e0794f?style=for-the-badge" alt="Version 0.4.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.5.0-e0794f?style=for-the-badge" alt="Version 0.5.0"></a>
   <img src="https://img.shields.io/badge/Tauri-24C8D8?style=for-the-badge&logo=tauri&logoColor=white" alt="Tauri">
   <img src="https://img.shields.io/badge/Rust-CE422B?style=for-the-badge&logo=rust&logoColor=white" alt="Rust">
   <img src="https://img.shields.io/badge/macOS%20and%20Linux-333333?style=for-the-badge&logo=linux&logoColor=white" alt="macOS and Linux">
@@ -60,7 +60,11 @@ Open brings the session's terminal forward and clears the card. A session on thi
 
 The cog opens settings. Connect or disconnect each host's Claude Code hooks with one click, add a host by its ssh name, and choose which hosts and which kinds of card notify you.
 
-Settings also has Open at login and, on a Mac, Show icon in Dock and Show icon in menu bar. All 3 are off until you switch them on.
+Settings also has Open at login. On a Mac there are 3 more switches:
+
+- Show icon in Dock, off by default
+- Show icon in menu bar, off by default. Its menu has these switches, Settings and Quit
+- Close to menu bar, on by default. The close button hides the window and leaves the icon in the menu bar, and sounds stay silent until you show the window again. Switch it off and the close button quits the app
 
 ## Architecture
 

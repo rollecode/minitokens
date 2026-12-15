@@ -1,3 +1,8 @@
+### 0.6.1: 2026-12-15
+
+* Drag the window from anywhere, open the dashboard by arrow
+* Shrink the plan menu below its heading size
+
 ### 0.6.0: 2026-12-15
 
 * Mute sounds in meetings

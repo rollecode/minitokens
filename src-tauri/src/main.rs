@@ -6,7 +6,11 @@ mod config;
 #[cfg(target_os = "macos")]
 mod focus;
 mod hosts;
+#[cfg(target_os = "macos")]
+mod icons;
+mod login;
 mod session;
+mod settings;
 mod sound;
 
 use std::process::Command;
@@ -72,7 +76,9 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
             .permission("allow-host-add")
             .permission("allow-host-remove")
             .permission("allow-play-sound")
-            .permission("allow-open-session"),
+            .permission("allow-open-session")
+            .permission("allow-app-settings")
+            .permission("allow-app-setting-set"),
     )?;
 
     WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(url))
@@ -93,6 +99,11 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
             false
         })
         .build()?;
+    #[cfg(target_os = "macos")]
+    {
+        icons::set_dock(app.handle(), cfg.dock)?;
+        icons::set_menubar(app.handle(), cfg.menubar)?;
+    }
     Ok(())
 }
 
@@ -109,7 +120,9 @@ fn main() {
             hosts::host_add,
             hosts::host_remove,
             sound::play_sound,
-            session::open_session
+            session::open_session,
+            settings::app_settings,
+            settings::app_setting_set
         ])
         .setup(setup)
         .run(tauri::generate_context!())

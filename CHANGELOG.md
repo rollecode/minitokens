@@ -1,3 +1,7 @@
+### 0.4.0: 2026-12-15
+
+* Add open at login, Dock icon and menu bar icon settings
+
 ### 0.3.5: 2026-12-14
 
 * Let the page read the screen work area

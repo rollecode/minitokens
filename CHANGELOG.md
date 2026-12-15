@@ -1,3 +1,7 @@
+### 0.6.4: 2026-12-15
+
+* Trim the plan menu side padding
+
 ### 0.6.3: 2026-12-15
 
 * Size the plan menu to its longest item

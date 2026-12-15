@@ -1,6 +1,8 @@
 //! Whether macOS Do Not Disturb or Sleep is on: sounds stay quiet while one is.
 //! Other Focus modes (Work, Personal) keep sounds, as Work runs all workday.
-use std::path::PathBuf;
+use std::{fs::File, io::ErrorKind, path::PathBuf, process::Command};
+
+const ACCESS: &str = "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles";
 
 const QUIET: [&str; 2] = [
     "com.apple.donotdisturb.mode.default",
@@ -10,6 +12,21 @@ const QUIET: [&str; 2] = [
 /// macOS lists the Focus modes in force here; an ended one leaves this list.
 fn assertions() -> Option<PathBuf> {
     Some(PathBuf::from(std::env::var_os("HOME")?).join("Library/DoNotDisturb/DB/Assertions.json"))
+}
+
+/// macOS keeps the file behind Full Disk Access.
+pub fn allowed() -> bool {
+    let Some(path) = assertions() else {
+        return false;
+    };
+    !File::open(path).is_err_and(|e| e.kind() == ErrorKind::PermissionDenied)
+}
+
+/// Opens the Full Disk Access list when minitokens is off in it.
+pub fn request() {
+    if !allowed() {
+        let _ = Command::new("open").arg(ACCESS).status();
+    }
 }
 
 pub fn on() -> bool {

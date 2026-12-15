@@ -1,3 +1,8 @@
+### 0.6.0: 2026-12-15
+
+* Mute sounds in meetings
+* Show when Do Not Disturb muting lacks permission
+
 ### 0.5.1: 2026-12-15
 
 * Show the gear beside Settings on macOS 27

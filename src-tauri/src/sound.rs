@@ -5,8 +5,8 @@ const PLAYERS: &[&str] = &["afplay"];
 #[cfg(not(target_os = "macos"))]
 const PLAYERS: &[&str] = &["pw-play", "paplay", "aplay"];
 
-/// Plays `~/.config/minitokens/sounds/<name>.wav` when there is one, no Focus is on and the window shows. The app ships no sounds of its own.
-#[tauri::command]
+/// Plays `~/.config/minitokens/sounds/<name>.wav` when there is one, nothing mutes it and the window shows. The app ships no sounds of its own.
+#[tauri::command(async)]
 pub fn play_sound(window: tauri::WebviewWindow, name: String) {
     if !window.is_visible().unwrap_or(true) {
         return;
@@ -21,7 +21,7 @@ pub fn play_sound(window: tauri::WebviewWindow, name: String) {
         return;
     }
     #[cfg(target_os = "macos")]
-    if crate::focus::on() {
+    if muted() {
         return;
     }
     // Reaped on its own thread, so finished players leave no zombie processes.
@@ -31,4 +31,10 @@ pub fn play_sound(window: tauri::WebviewWindow, name: String) {
             return;
         }
     }
+}
+
+#[cfg(target_os = "macos")]
+fn muted() -> bool {
+    let now = crate::settings::current();
+    (now.mute_focus && crate::focus::on()) || (now.mute_meetings && crate::calls::on())
 }

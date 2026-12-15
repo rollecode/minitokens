@@ -1,7 +1,7 @@
 <h1>🪟 minitokens</h1>
 
 <p>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.5.1-e0794f?style=for-the-badge" alt="Version 0.5.1"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.6.0-e0794f?style=for-the-badge" alt="Version 0.6.0"></a>
   <img src="https://img.shields.io/badge/Tauri-24C8D8?style=for-the-badge&logo=tauri&logoColor=white" alt="Tauri">
   <img src="https://img.shields.io/badge/Rust-CE422B?style=for-the-badge&logo=rust&logoColor=white" alt="Rust">
   <img src="https://img.shields.io/badge/macOS%20and%20Linux-333333?style=for-the-badge&logo=linux&logoColor=white" alt="macOS and Linux">
@@ -108,7 +108,7 @@ Each host needs the token-of-time binary and a collector config. Settings adds h
 
 ### Sounds
 
-The app ships no sounds. Put your own `.wav` files in `~/.config/minitokens/sounds/`: `approval.wav` for permission prompts, `question.wav` for questions and waiting sessions, `finish.wav`, `error.wav`, and `approve.wav` after you answer. Missing files stay silent. On a Mac, sounds also stay silent while Do Not Disturb or Sleep is on; other Focus modes keep them. macOS keeps the Focus status behind Full Disk Access, so switch minitokens on under Privacy & Security > Full Disk Access; without it the sounds always play.
+The app ships no sounds. Put your own `.wav` files in `~/.config/minitokens/sounds/`: `approval.wav` for permission prompts, `question.wav` for questions and waiting sessions, `finish.wav`, `error.wav`, and `approve.wav` after you answer. Missing files stay silent. On a Mac, sounds also stay silent in meetings, when another app uses the microphone or the camera, and while Do Not Disturb or Sleep is on; other Focus modes keep them. Both have a switch in the settings and the menu bar menu. macOS keeps the Focus status behind Full Disk Access: ticking "Mute on Do Not Disturb" opens that list, and the switch stays off until minitokens is on there.
 
 ### Terminals
 

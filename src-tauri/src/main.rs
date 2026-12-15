@@ -2,6 +2,8 @@
 
 #[cfg(target_os = "macos")]
 mod access;
+#[cfg(target_os = "macos")]
+mod calls;
 mod config;
 #[cfg(target_os = "macos")]
 mod focus;

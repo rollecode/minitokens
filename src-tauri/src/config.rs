@@ -32,6 +32,12 @@ pub struct Config {
     /// Closing the window keeps the app in the menu bar.
     #[serde(default = "on")]
     pub close_to_menubar: bool,
+    /// No sounds while Do Not Disturb or Sleep is on.
+    #[serde(default = "on")]
+    pub mute_focus: bool,
+    /// No sounds while another app uses the microphone or the camera.
+    #[serde(default = "on")]
+    pub mute_meetings: bool,
 }
 
 fn on() -> bool {

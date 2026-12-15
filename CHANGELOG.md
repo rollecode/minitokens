@@ -1,3 +1,8 @@
+### 1.0.0: 2026-12-15
+
+* Release the first stable version
+* Show Hugging Face plans in the plan menu
+
 ### 0.6.4: 2026-12-15
 
 * Trim the plan menu side padding

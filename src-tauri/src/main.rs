@@ -11,6 +11,7 @@ mod hosts;
 #[cfg(target_os = "macos")]
 mod icons;
 mod login;
+mod server;
 mod session;
 mod settings;
 mod sound;
@@ -83,7 +84,8 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
             .permission("allow-app-setting-set"),
     )?;
 
-    WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(url))
+    let blank = Url::parse("about:blank")?;
+    let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(blank))
         .title("minitokens")
         .inner_size(SIZE.width, SIZE.height)
         .resizable(false)
@@ -94,13 +96,19 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         .visible_on_all_workspaces(true)
         .skip_taskbar(true)
         .on_navigation(move |next| {
-            if next.origin() == origin {
+            if next.origin() == origin || next.scheme() == "about" {
                 return true;
             }
             open_in_browser(next);
             false
         })
         .build()?;
+    std::thread::spawn(move || {
+        server::wait(&url);
+        if let Err(e) = window.navigate(url) {
+            eprintln!("Cannot load the page: {e}");
+        }
+    });
     #[cfg(target_os = "macos")]
     icons::apply(app.handle())?;
     Ok(())

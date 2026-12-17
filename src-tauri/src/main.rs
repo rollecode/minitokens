@@ -71,6 +71,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
             .permission("core:window:allow-set-size")
             .permission("core:window:allow-outer-position")
             .permission("core:window:allow-current-monitor")
+            .permission("core:window:allow-primary-monitor")
             .permission("core:window:allow-set-position")
             .permission("core:window:allow-scale-factor")
             .permission("core:window:allow-set-shadow")

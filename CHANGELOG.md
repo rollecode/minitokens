@@ -1,3 +1,7 @@
+### 1.0.2: 2026-12-17
+
+* Fix the window opening off screen after a screen change
+
 ### 1.0.1: 2026-12-16
 
 * Fix a blank window when the server starts after login

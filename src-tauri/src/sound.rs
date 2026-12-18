@@ -20,7 +20,6 @@ pub fn play_sound(window: tauri::WebviewWindow, name: String) {
     if !file.is_file() {
         return;
     }
-    #[cfg(target_os = "macos")]
     if muted() {
         return;
     }
@@ -33,7 +32,6 @@ pub fn play_sound(window: tauri::WebviewWindow, name: String) {
     }
 }
 
-#[cfg(target_os = "macos")]
 fn muted() -> bool {
     let now = crate::settings::current();
     (now.mute_focus && crate::focus::on()) || (now.mute_meetings && crate::calls::on())

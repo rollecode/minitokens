@@ -2,19 +2,19 @@
 
 #[cfg(target_os = "macos")]
 mod access;
-#[cfg(target_os = "macos")]
 mod calls;
 mod config;
-#[cfg(target_os = "macos")]
 mod focus;
 mod hosts;
-#[cfg(target_os = "macos")]
 mod icons;
 mod login;
+mod resize;
 mod server;
 mod session;
 mod settings;
 mod sound;
+#[cfg(not(target_os = "macos"))]
+mod tmux;
 
 use std::process::Command;
 
@@ -82,14 +82,18 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
             .permission("allow-play-sound")
             .permission("allow-open-session")
             .permission("allow-app-settings")
-            .permission("allow-app-setting-set"),
+            .permission("allow-app-setting-set")
+            .permission("allow-resize-window"),
     )?;
 
+    #[cfg(target_os = "linux")]
+    strip_csd_chrome();
     let blank = Url::parse("about:blank")?;
-    let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(blank))
+    let builder = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(blank))
         .title("minitokens")
         .inner_size(SIZE.width, SIZE.height)
-        .resizable(false)
+        // GTK3 ignores window.resize() when resizable is false.
+        .resizable(cfg!(not(target_os = "macos")))
         .decorations(false)
         .transparent(true)
         .shadow(true)
@@ -102,17 +106,42 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
             }
             open_in_browser(next);
             false
-        })
-        .build()?;
+        });
+    #[cfg(target_os = "linux")]
+    let builder = builder.initialization_script(resize::WATCH_SCRIPT);
+    let window = builder.build()?;
+    #[cfg(target_os = "linux")]
+    if let Ok(gtk_win) = window.gtk_window() {
+        use gtk::prelude::{GtkWindowExt, WidgetExt};
+        gtk_win.set_size_request(1, 1);
+        if let Some(tb) = gtk_win.titlebar() {
+            tb.hide();
+        }
+    }
     std::thread::spawn(move || {
         server::wait(&url);
         if let Err(e) = window.navigate(url) {
             eprintln!("Cannot load the page: {e}");
         }
     });
-    #[cfg(target_os = "macos")]
     icons::apply(app.handle())?;
     Ok(())
+}
+
+#[cfg(target_os = "linux")]
+fn strip_csd_chrome() {
+    use gtk::prelude::CssProviderExt;
+    let css = gtk::CssProvider::new();
+    let _ = css.load_from_data(
+        b"decoration, decoration:backdrop, window.csd decoration, window.csd decoration:backdrop { margin: 0; padding: 0; border: none; border-radius: 0; box-shadow: none; } window.csd .titlebar { min-height: 0; padding: 0; margin: 0; border: none; background: transparent; }",
+    );
+    if let Some(screen) = gtk::gdk::Screen::default() {
+        gtk::StyleContext::add_provider_for_screen(
+            &screen,
+            &css,
+            gtk::STYLE_PROVIDER_PRIORITY_USER,
+        );
+    }
 }
 
 fn main() {
@@ -130,17 +159,16 @@ fn main() {
             sound::play_sound,
             session::open_session,
             settings::app_settings,
-            settings::app_setting_set
+            settings::app_setting_set,
+            resize::resize_window
         ])
         .setup(setup)
         .on_window_event(|window, event| {
-            #[cfg(target_os = "macos")]
             if let tauri::WindowEvent::CloseRequested { api, .. } = event
                 && icons::close_to_menubar(window.app_handle())
             {
                 api.prevent_close();
             }
-            let _ = (window, event);
         })
         .build(tauri::generate_context!())
         .unwrap_or_else(|e| {

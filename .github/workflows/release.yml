@@ -118,7 +118,7 @@ jobs:
         run: |
           pacman -Syu --noconfirm --needed base-devel github-cli
           useradd -m builder
-          mkdir /build && cp packaging/arch/PKGBUILD /build/
+          mkdir /build && cp packaging/arch/PKGBUILD packaging/linux/minitokens.desktop /build/
           gh release download "$TAG" -R "$REPO" -p '*.deb' -O /build/app.deb
           chown -R builder /build
           su builder -c "cd /build && VERSION=${TAG#v} URL=https://github.com/$REPO makepkg -d --noconfirm"

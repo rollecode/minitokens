@@ -12,7 +12,7 @@ pub const CLOSE_TO_MENUBAR: &str = "close_to_menubar";
 pub const MUTE_FOCUS: &str = "mute_focus";
 pub const MUTE_MEETINGS: &str = "mute_meetings";
 
-/// Each switch and its label. Only a Mac has a Dock and a menu bar.
+/// Each switch and its label.
 #[cfg(target_os = "macos")]
 pub const SWITCHES: [(&str, &str); 6] = [
     (LOGIN, "Open at login"),
@@ -23,7 +23,14 @@ pub const SWITCHES: [(&str, &str); 6] = [
     (MUTE_MEETINGS, "Mute in meetings"),
 ];
 #[cfg(not(target_os = "macos"))]
-pub const SWITCHES: [(&str, &str); 1] = [(LOGIN, "Open at login")];
+pub const SWITCHES: [(&str, &str); 6] = [
+    (LOGIN, "Open at login"),
+    (DOCK, "Show icon in taskbar"),
+    (MENUBAR, "Show icon in tray"),
+    (CLOSE_TO_MENUBAR, "Close to tray"),
+    (MUTE_FOCUS, "Mute on Do Not Disturb"),
+    (MUTE_MEETINGS, "Mute in meetings"),
+];
 
 pub struct Switches {
     pub login: bool,
@@ -60,12 +67,9 @@ pub fn current() -> Switches {
     }
 }
 
-/// Off without Full Disk Access, as Do Not Disturb cannot be read then.
+/// Off without Full Disk Access on macOS, as Do Not Disturb cannot be read then.
 fn focus_allowed() -> bool {
-    #[cfg(target_os = "macos")]
-    return crate::focus::allowed();
-    #[cfg(not(target_os = "macos"))]
-    false
+    crate::focus::allowed()
 }
 
 pub fn set(app: &AppHandle, name: &str, on: bool) -> Result<(), String> {
@@ -81,9 +85,7 @@ pub fn set(app: &AppHandle, name: &str, on: bool) -> Result<(), String> {
     if name == MUTE_FOCUS && on {
         crate::focus::request();
     }
-    #[cfg(target_os = "macos")]
     crate::icons::apply(app).map_err(|e| e.to_string())?;
-    let _ = app;
     Ok(())
 }
 

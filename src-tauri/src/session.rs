@@ -157,6 +157,10 @@ pub fn open_session(machine: String, pane: String, cwd: String) -> Result<(), St
         if digits && focus_pane(&pane) {
             return Ok(());
         }
+        #[cfg(not(target_os = "macos"))]
+        if crate::tmux::open(&pane, &cwd) {
+            return Ok(());
+        }
         spawn(&cwd, &[]);
         return Ok(());
     }

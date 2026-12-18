@@ -7,6 +7,7 @@ const COMMANDS: &[&str] = &[
     "open_session",
     "app_settings",
     "app_setting_set",
+    "resize_window",
 ];
 
 fn main() {

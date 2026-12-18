@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=minitokens
+Comment=Today's tokens and Claude Code sessions in one small window that stays on top
+Exec=minitokens
+Icon=minitokens
+Terminal=false
+Categories=Development;Utility;
+StartupWMClass=minitokens

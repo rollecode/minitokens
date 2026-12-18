@@ -1,3 +1,10 @@
+### 1.1.0: 2026-12-18
+
+* Add Linux tray, Do Not Disturb and meeting mute
+* Add Linux desktop entry and rounded app icons
+* Add tmux session focus and reattach on Linux
+* Fix Wayland window sizing and downward expansion
+
 ### 1.0.2: 2026-12-17
 
 * Fix the window opening off screen after a screen change

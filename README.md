@@ -1,7 +1,7 @@
 <h1>🪟 minitokens</h1>
 
 <p>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.0.2-e0794f?style=for-the-badge" alt="Version 1.0.2"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.1.0-e0794f?style=for-the-badge" alt="Version 1.1.0"></a>
   <img src="https://img.shields.io/badge/Tauri-24C8D8?style=for-the-badge&logo=tauri&logoColor=white" alt="Tauri">
   <img src="https://img.shields.io/badge/Rust-CE422B?style=for-the-badge&logo=rust&logoColor=white" alt="Rust">
   <img src="https://img.shields.io/badge/macOS%20and%20Linux-333333?style=for-the-badge&logo=linux&logoColor=white" alt="macOS and Linux">
@@ -60,11 +60,11 @@ Open brings the session's terminal forward and clears the card. A session on thi
 
 The cog opens settings. Connect or disconnect each host's Claude Code hooks with one click, add a host by its ssh name, and choose which hosts and which kinds of card notify you.
 
-Settings also has Open at login. On a Mac there are 3 more switches:
+Settings also has Open at login and 3 window/tray switches:
 
-- Show icon in Dock, off by default
-- Show icon in menu bar, off by default. Its menu has these switches, Settings and Quit
-- Close to menu bar, on by default. The close button hides the window and leaves the icon in the menu bar, and sounds stay silent until you show the window again. Switch it off and the close button quits the app
+- Show icon in Dock (taskbar on Linux), off by default
+- Show icon in menu bar (tray on Linux), off by default. Its menu has these switches, Settings and Quit
+- Close to menu bar (tray on Linux), on by default. The close button hides the window and leaves the icon in the menu bar/tray, and sounds stay silent until you show the window again. Switch it off and the close button quits the app
 
 ## Architecture
 
@@ -108,7 +108,7 @@ Each host needs the token-of-time binary and a collector config. Settings adds h
 
 ### Sounds
 
-The app ships no sounds. Put your own `.wav` files in `~/.config/minitokens/sounds/`: `approval.wav` for permission prompts, `question.wav` for questions and waiting sessions, `finish.wav`, `error.wav`, and `approve.wav` after you answer. Missing files stay silent. On a Mac, sounds also stay silent in meetings, when another app uses the microphone or the camera, and while Do Not Disturb or Sleep is on; other Focus modes keep them. Both have a switch in the settings and the menu bar menu. macOS keeps the Focus status behind Full Disk Access: ticking "Mute on Do Not Disturb" opens that list, and the switch stays off until minitokens is on there.
+The app ships no sounds. Put your own `.wav` files in `~/.config/minitokens/sounds/`: `approval.wav` for permission prompts, `question.wav` for questions and waiting sessions, `finish.wav`, `error.wav`, and `approve.wav` after you answer. Missing files stay silent. Sounds also stay silent in meetings, when another app uses the microphone or the camera (CoreAudio/CoreMediaIO on macOS, PipeWire on Linux), and while Do Not Disturb is on (or Sleep on macOS; other Focus modes keep them; on Linux checks DMS, swaync, dunst, mako, and GNOME). Both have a switch in the settings and the menu bar/tray menu. macOS keeps the Focus status behind Full Disk Access: ticking "Mute on Do Not Disturb" opens that list, and the switch stays off until minitokens is on there.
 
 ### Terminals
 

@@ -1,8 +1,10 @@
 //! The Dock and menu bar icons, and what closing the window does.
 
+#[cfg(target_os = "macos")]
+use tauri::ActivationPolicy;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{ActivationPolicy, AppHandle, Manager, WebviewWindow};
+use tauri::{AppHandle, Manager, WebviewWindow};
 
 use crate::settings::{self, SWITCHES};
 
@@ -17,18 +19,25 @@ fn window(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window(crate::LABEL)
 }
 
-/// Brings the Dock and the menu bar in line with the settings.
+/// Brings the Dock/taskbar and the tray icon in line with the settings.
 pub fn apply(app: &AppHandle) -> tauri::Result<()> {
     let now = settings::current();
-    // Leaving the Dock also hides the window, so it is shown again unless it was closed.
+    // Leaving the Dock also hides the window on macOS, so it is shown again unless it was closed.
     let open = window(app).is_some_and(|w| w.is_visible().unwrap_or(true));
-    app.set_activation_policy(if now.dock {
-        ActivationPolicy::Regular
-    } else {
-        ActivationPolicy::Accessory
-    })?;
-    if open && let Some(w) = window(app) {
-        w.show()?;
+    #[cfg(target_os = "macos")]
+    {
+        app.set_activation_policy(if now.dock {
+            ActivationPolicy::Regular
+        } else {
+            ActivationPolicy::Accessory
+        })?;
+        if open && let Some(w) = window(app) {
+            w.show()?;
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    if let Some(w) = window(app) {
+        w.set_skip_taskbar(!now.dock)?;
     }
     // A closed window needs the icon to come back, whatever the setting.
     if !now.menubar && open {
@@ -38,13 +47,16 @@ pub fn apply(app: &AppHandle) -> tauri::Result<()> {
     let menu = menu(app, &now)?;
     match app.tray_by_id(TRAY) {
         Some(tray) => tray.set_menu(Some(menu)),
-        None => TrayIconBuilder::with_id(TRAY)
-            .icon_templated(tauri::include_image!("icons/tray.png"))
-            .tooltip("minitokens")
-            .menu(&menu)
-            .on_menu_event(|app, event| picked(app, event.id().as_ref()))
-            .build(app)
-            .map(|_| ()),
+        None => {
+            let builder = TrayIconBuilder::with_id(TRAY)
+                .icon(tauri::include_image!("icons/tray.png"))
+                .tooltip("minitokens")
+                .menu(&menu)
+                .on_menu_event(|app, event| picked(app, event.id().as_ref()));
+            #[cfg(target_os = "macos")]
+            let builder = builder.icon_as_template(true);
+            builder.build(app).map(|_| ())
+        }
     }
 }
 
@@ -71,13 +83,17 @@ fn menu(app: &AppHandle, now: &settings::Switches) -> tauri::Result<Menu<tauri::
         )?)?;
     }
     menu.append(&line()?)?;
+    #[cfg(target_os = "macos")]
+    let shortcut = Some("Cmd+,");
+    #[cfg(not(target_os = "macos"))]
+    let shortcut = Some("Ctrl+,");
     // A character, as macOS 27 hides menu item images.
     menu.append(&MenuItem::with_id(
         app,
         SETTINGS,
         "\u{2699}\u{FE0E}  Settings",
         true,
-        Some("Cmd+,"),
+        shortcut,
     )?)?;
     menu.append(&MenuItem::with_id(app, QUIT, "Quit", true, None::<&str>)?)?;
     Ok(menu)

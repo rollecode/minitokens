@@ -106,7 +106,8 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
             }
             open_in_browser(next);
             false
-        });
+        })
+        .initialization_script(resize::DISMISS_ON_CLOSE_SCRIPT);
     #[cfg(target_os = "linux")]
     let builder = builder.initialization_script(resize::WATCH_SCRIPT);
     let window = builder.build()?;

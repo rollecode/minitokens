@@ -1,3 +1,8 @@
+### 1.2.0: 2026-12-19
+
+* Dismiss active glowing alert on close button click
+* Fix glow padding and pinned window jump on Linux
+
 ### 1.1.0: 2026-12-18
 
 * Add Linux tray, Do Not Disturb and meeting mute

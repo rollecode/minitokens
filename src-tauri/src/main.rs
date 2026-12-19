@@ -8,6 +8,7 @@ mod focus;
 mod hosts;
 mod icons;
 mod login;
+mod nav;
 mod resize;
 mod server;
 mod session;
@@ -65,7 +66,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     access::trusted(access::Ask::Prompt);
     let cfg = config::load()?;
     let url = page_url(&cfg)?;
-    let origin = url.origin();
+    let page = url.clone();
 
     // The page comes from the server, so it needs these grants for its own window and the hosts.
     let remote = format!("{}/*", cfg.server);
@@ -108,7 +109,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         .visible_on_all_workspaces(true)
         .skip_taskbar(true)
         .on_navigation(move |next| {
-            if next.origin() == origin || next.scheme() == "about" {
+            if nav::stays_in_window(next, &page) {
                 return true;
             }
             open_in_browser(next);

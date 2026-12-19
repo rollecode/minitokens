@@ -1,3 +1,7 @@
+### 1.3.0: 2026-12-19
+
+* Open the dashboard arrow in the default browser
+
 ### 1.2.1: 2026-12-19
 
 * Keep 60 px outer glow room on Linux so pinned alerts glow evenly

@@ -1,5 +1,6 @@
 //! Resizes the window on Linux Wayland compositors where GTK3 ignores window.resize().
 
+#[cfg(target_os = "linux")]
 use std::process::Command;
 
 #[cfg(target_os = "linux")]

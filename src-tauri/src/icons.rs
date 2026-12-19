@@ -49,12 +49,10 @@ pub fn apply(app: &AppHandle) -> tauri::Result<()> {
         Some(tray) => tray.set_menu(Some(menu)),
         None => {
             let builder = TrayIconBuilder::with_id(TRAY)
-                .icon(tauri::include_image!("icons/tray.png"))
+                .icon_templated(tauri::include_image!("icons/tray.png"))
                 .tooltip("minitokens")
                 .menu(&menu)
                 .on_menu_event(|app, event| picked(app, event.id().as_ref()));
-            #[cfg(target_os = "macos")]
-            let builder = builder.icon_as_template(true);
             builder.build(app).map(|_| ())
         }
     }

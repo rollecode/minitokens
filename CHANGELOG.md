@@ -1,3 +1,7 @@
+### 1.3.1: 2026-12-19
+
+* Show a setup card when the token is refused
+
 ### 1.3.0: 2026-12-19
 
 * Open the dashboard arrow in the default browser

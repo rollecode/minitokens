@@ -13,6 +13,7 @@ mod resize;
 mod server;
 mod session;
 mod settings;
+mod setup;
 mod sound;
 #[cfg(not(target_os = "macos"))]
 mod tmux;
@@ -46,7 +47,7 @@ fn open_in_browser(url: &Url) {
     }
 }
 
-fn page_url(cfg: &config::Config) -> Result<Url, String> {
+pub fn page_url(cfg: &config::Config) -> Result<Url, String> {
     let params = [
         ("token", &cfg.token),
         ("seat", &cfg.seat),
@@ -128,7 +129,9 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     std::thread::spawn(move || {
-        server::wait(&url);
+        let Some(url) = setup::ready(&window, url) else {
+            return;
+        };
         if let Err(e) = window.navigate(url) {
             eprintln!("Cannot load the page: {e}");
         }

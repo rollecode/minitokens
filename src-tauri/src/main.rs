@@ -23,9 +23,16 @@ use tauri::{App, LogicalSize, Manager, Url, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_window_state::StateFlags;
 
 const LABEL: &str = "main";
+#[cfg(not(target_os = "linux"))]
 const SIZE: LogicalSize<f64> = LogicalSize {
     width: 300.0,
     height: 284.0,
+};
+// Linux keeps 60 px transparent glow room on all 4 sides so pinned windows glow without resizing.
+#[cfg(target_os = "linux")]
+const SIZE: LogicalSize<f64> = LogicalSize {
+    width: 420.0,
+    height: 404.0,
 };
 #[cfg(target_os = "macos")]
 const OPENER: &str = "open";

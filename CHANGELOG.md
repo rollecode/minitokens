@@ -1,3 +1,7 @@
+### 1.2.1: 2026-12-19
+
+* Keep 60 px outer glow room on Linux so pinned alerts glow evenly
+
 ### 1.2.0: 2026-12-19
 
 * Dismiss active glowing alert on close button click

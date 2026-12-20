@@ -1,3 +1,7 @@
+### 1.3.2: 2026-12-20
+
+* Fix the window nudging on Dismiss under Linux
+
 ### 1.3.1: 2026-12-19
 
 * Show a setup card when the token is refused

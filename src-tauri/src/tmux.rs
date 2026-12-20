@@ -76,29 +76,19 @@ fn client_for(clients: &[Client], session: &str) -> Option<u32> {
         .map(|c| c.pid)
 }
 
-/// The pane works in the card's folder, or below it.
-fn in_folder(path: &str, cwd: &str) -> bool {
-    let path = path.trim_end_matches('/');
-    path == cwd
-        || path
-            .strip_prefix(cwd)
-            .is_some_and(|rest| rest.starts_with('/'))
-}
-
 fn pick_pane<'a>(
     panes: &'a [Pane],
     attached: &HashSet<&str>,
     pane: &str,
     cwd: &str,
 ) -> Option<&'a Pane> {
-    let cwd = cwd.trim_end_matches('/');
-    // Pane ids restart with the tmux server, so an old card's id can name another folder's pane.
+    // The agent's own TMUX_PANE; its folder says nothing, since the agent changes folders as it works.
     if is_pane_id(pane)
         && let Some(found) = panes.iter().find(|p| p.id == pane)
-        && (cwd.is_empty() || in_folder(&found.path, cwd))
     {
         return Some(found);
     }
+    let cwd = cwd.trim_end_matches('/');
     if cwd.is_empty() {
         return None;
     }
@@ -253,10 +243,11 @@ mod tests {
     }
 
     #[test]
-    fn stale_pane_id_in_another_folder_falls_back_to_cwd() {
-        let panes = parse_panes("%2\tother\t1\tclaude\t/elsewhere\n%7\twork\t1\tclaude\t/proj\n");
-        let picked = pick_pane(&panes, &HashSet::new(), "%2", "/proj").unwrap();
-        assert_eq!(picked.id, "%7");
+    fn trusts_pane_id_after_the_agent_changed_folder() {
+        let panes =
+            parse_panes("%47\twork\t1\tclaude\t/home/alex\n%7\tother\t1\tbash\t/home/alex/notes\n");
+        let picked = pick_pane(&panes, &HashSet::new(), "%47", "/home/alex/notes").unwrap();
+        assert_eq!(picked.id, "%47");
     }
 
     #[test]

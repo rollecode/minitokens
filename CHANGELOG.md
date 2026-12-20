@@ -1,3 +1,7 @@
+### 1.3.5: 2026-12-20
+
+* Fix Open after the agent changes folder
+
 ### 1.3.4: 2026-12-20
 
 * Fix pinned driftwm windows clipping the card

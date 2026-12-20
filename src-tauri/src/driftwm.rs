@@ -25,6 +25,28 @@ fn state() -> Option<Value> {
     serde_json::from_slice(&msg(&["--json", "state"])?).ok()
 }
 
+/// How long the fallback waits for a camera pan, such as Open's focus, to finish.
+const SETTLE_TRIES: u32 = 40;
+const SETTLE_STEP: std::time::Duration = std::time::Duration::from_millis(25);
+
+fn camera(state: &Value) -> Option<(f64, f64)> {
+    let c = &state["Ok"]["State"]["camera"];
+    Some((c[0].as_f64()?, c[1].as_f64()?))
+}
+
+/// Unpinning and pinning convert through the camera, so a pan in between pins the window elsewhere.
+fn wait_for_still_camera() {
+    let mut last = state().as_ref().and_then(camera);
+    for _ in 0..SETTLE_TRIES {
+        std::thread::sleep(SETTLE_STEP);
+        let now = state().as_ref().and_then(camera);
+        if now == last {
+            return;
+        }
+        last = now;
+    }
+}
+
 fn own_window(state: &Value, pid: u32) -> Option<Own> {
     let lists = state["Ok"]["State"].as_object()?;
     ["windows", "pinned"].iter().find_map(|key| {
@@ -80,7 +102,8 @@ fn resize_on_canvas(own: &Own, width: u32, height: u32) -> bool {
     })
 }
 
-/// Pinned windows refuse resize, so they come off the screen pin for it and go back at the same spot.
+/// A pinned window resizes from its top-left corner; driftwm before pinned `msg resize` refuses it,
+/// so there it comes off the pin for the resize and goes back at the same spot.
 pub fn resize(width: u32, height: u32) -> bool {
     let pid = std::process::id();
     let Some(own) = state().and_then(|s| own_window(&s, pid)) else {
@@ -93,6 +116,18 @@ pub fn resize(width: u32, height: u32) -> bool {
         return resize_on_canvas(&own, width, height);
     }
     let id = own.id.to_string();
+    if msg(&[
+        "resize",
+        "--id",
+        &id,
+        &width.to_string(),
+        &height.to_string(),
+    ])
+    .is_some()
+    {
+        return true;
+    }
+    wait_for_still_camera();
     if msg(&["pin", "--id", &id, "off"]).is_none() {
         return false;
     }
@@ -126,6 +161,13 @@ mod tests {
         let [first, second] = canvas_steps(&own, 420, 404);
         assert_eq!(first, ["move", "--id", "7", "--", "1000", "-589"]);
         assert_eq!(second, ["resize", "--id", "7", "420", "404"]);
+    }
+
+    #[test]
+    fn reads_the_camera() {
+        let state: Value =
+            serde_json::from_str(r#"{"Ok":{"State":{"camera":[5134.9,-3645.4]}}}"#).unwrap();
+        assert_eq!(camera(&state), Some((5134.9, -3645.4)));
     }
 
     #[test]

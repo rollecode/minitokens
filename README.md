@@ -1,7 +1,7 @@
 <h1>🪟 minitokens</h1>
 
 <p>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.3.5-e0794f?style=for-the-badge" alt="Version 1.3.5"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.3.6-e0794f?style=for-the-badge" alt="Version 1.3.6"></a>
   <img src="https://img.shields.io/badge/Tauri-24C8D8?style=for-the-badge&logo=tauri&logoColor=white" alt="Tauri">
   <img src="https://img.shields.io/badge/Rust-CE422B?style=for-the-badge&logo=rust&logoColor=white" alt="Rust">
   <img src="https://img.shields.io/badge/macOS%20and%20Linux-333333?style=for-the-badge&logo=linux&logoColor=white" alt="macOS and Linux">

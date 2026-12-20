@@ -1,3 +1,8 @@
+### 1.3.6: 2026-12-20
+
+* Fix Open nudging the pinned window
+* Resize pinned windows in one step on newer driftwm
+
 ### 1.3.5: 2026-12-20
 
 * Fix Open after the agent changes folder

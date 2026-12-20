@@ -1,3 +1,7 @@
+### 1.3.4: 2026-12-20
+
+* Fix pinned driftwm windows clipping the card
+
 ### 1.3.3: 2026-12-20
 
 * Fix Open focusing the wrong tmux terminal

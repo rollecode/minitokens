@@ -4,6 +4,8 @@
 mod access;
 mod calls;
 mod config;
+#[cfg(target_os = "linux")]
+mod driftwm;
 mod focus;
 mod hosts;
 mod icons;

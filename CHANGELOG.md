@@ -1,3 +1,7 @@
+### 1.3.3: 2026-12-20
+
+* Fix Open focusing the wrong tmux terminal
+
 ### 1.3.2: 2026-12-20
 
 * Fix the window nudging on Dismiss under Linux

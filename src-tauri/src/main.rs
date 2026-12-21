@@ -11,6 +11,8 @@ mod hosts;
 mod icons;
 mod login;
 mod nav;
+#[cfg(not(target_os = "macos"))]
+mod proc;
 mod resize;
 mod server;
 mod session;

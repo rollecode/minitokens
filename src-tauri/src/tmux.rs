@@ -2,7 +2,10 @@
 //! or opens a new terminal attached to that session and window when none is attached.
 
 use std::collections::{HashMap, HashSet};
+use std::path::Path;
 use std::process::Command;
+
+use crate::proc::{self, ClaudeProc};
 
 const FALLBACK_TERMINAL: &str = "foot";
 /// A pane running one of these waits at a prompt; any other command is an agent.
@@ -13,6 +16,7 @@ const WINDOW_LISTS: [&str; 3] = ["windows", "pinned", "fullscreen"];
 #[derive(Debug, PartialEq)]
 struct Pane {
     id: String,
+    pid: u32,
     session: String,
     window: String,
     cmd: String,
@@ -35,9 +39,10 @@ fn is_pane_id(pane: &str) -> bool {
 fn parse_panes(text: &str) -> Vec<Pane> {
     text.lines()
         .filter_map(|line| {
-            let mut parts = line.splitn(5, '\t');
+            let mut parts = line.splitn(6, '\t');
             Some(Pane {
                 id: parts.next()?.to_string(),
+                pid: parts.next()?.parse().ok()?,
                 session: parts.next()?.to_string(),
                 window: parts.next()?.to_string(),
                 cmd: parts.next()?.to_string(),
@@ -76,16 +81,68 @@ fn client_for(clients: &[Client], session: &str) -> Option<u32> {
         .map(|c| c.pid)
 }
 
+fn path_has_component(cwd: &str, name: &str) -> bool {
+    !name.is_empty()
+        && Path::new(cwd)
+            .components()
+            .any(|c| c.as_os_str().to_string_lossy().eq_ignore_ascii_case(name))
+}
+
+/// Finds the tmux pane owning a `claude` process matching `cwd` (including other users under sudo/su).
+fn match_claude_pane<'a>(
+    panes: &'a [Pane],
+    procs: &[ClaudeProc],
+    attached: &HashSet<&str>,
+    cwd: &str,
+    my_uid: u32,
+    cwd_uid: Option<u32>,
+) -> Option<&'a Pane> {
+    let norm = cwd.trim_end_matches('/');
+    if norm.is_empty() {
+        return None;
+    }
+    let by_pid: HashMap<u32, &Pane> = panes.iter().map(|p| (p.pid, p)).collect();
+    let mut best: Option<((u8, bool), &Pane)> = None;
+
+    for p in procs {
+        let Some(pane) = p.ancestors.iter().find_map(|pid| by_pid.get(pid).copied()) else {
+            continue;
+        };
+        let score = if p.cwd.as_deref().map(|c| c.trim_end_matches('/')) == Some(norm) {
+            4
+        } else if p.uid != my_uid && cwd_uid == Some(p.uid) {
+            3
+        } else if p.uid != my_uid && path_has_component(norm, &pane.session) {
+            2
+        } else if p.uid != my_uid && p.cwd.is_none() {
+            1
+        } else {
+            continue;
+        };
+        let rank = (score, attached.contains(pane.session.as_str()));
+        if best.is_none_or(|(b, _)| rank > b) {
+            best = Some((rank, pane));
+        }
+    }
+    best.map(|(_, pane)| pane)
+}
+
 fn pick_pane<'a>(
     panes: &'a [Pane],
+    procs: &[ClaudeProc],
     attached: &HashSet<&str>,
     pane: &str,
     cwd: &str,
+    my_uid: u32,
+    cwd_uid: Option<u32>,
 ) -> Option<&'a Pane> {
     // The agent's own TMUX_PANE; its folder says nothing, since the agent changes folders as it works.
     if is_pane_id(pane)
         && let Some(found) = panes.iter().find(|p| p.id == pane)
     {
+        return Some(found);
+    }
+    if let Some(found) = match_claude_pane(panes, procs, attached, cwd, my_uid, cwd_uid) {
         return Some(found);
     }
     let cwd = cwd.trim_end_matches('/');
@@ -100,31 +157,6 @@ fn pick_pane<'a>(
             let is_attached = attached.contains(p.session.as_str());
             (is_agent, is_attached)
         })
-}
-
-fn parse_ppid(status: &str) -> Option<u32> {
-    status
-        .lines()
-        .find_map(|line| line.strip_prefix("PPid:"))
-        .and_then(|v| v.trim().parse().ok())
-}
-
-fn ancestors(mut pid: u32) -> Vec<u32> {
-    let mut chain = Vec::new();
-    for _ in 0..32 {
-        chain.push(pid);
-        let Ok(status) = std::fs::read_to_string(format!("/proc/{pid}/status")) else {
-            break;
-        };
-        let Some(ppid) = parse_ppid(&status) else {
-            break;
-        };
-        if ppid <= 1 || ppid == pid {
-            break;
-        }
-        pid = ppid;
-    }
-    chain
 }
 
 fn match_window_id(chain: &[u32], windows_by_pid: &HashMap<u32, u64>) -> Option<u64> {
@@ -164,58 +196,69 @@ fn focus_driftwm(chain: &[u32]) -> bool {
         .is_ok_and(|o| o.status.success())
 }
 
-fn focus_client(client_pid: u32) -> bool {
-    let chain = ancestors(client_pid);
+fn focus_chain(chain: &[u32]) -> bool {
     (std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| d.eq_ignore_ascii_case("driftwm"))
         || std::env::var_os("DRIFTWM_SOCKET").is_some())
-        && focus_driftwm(&chain)
+        && focus_driftwm(chain)
 }
 
 /// Focuses the tmux pane's attached terminal, or opens a new terminal attached to its session/window.
 pub fn open(pane: &str, cwd: &str) -> bool {
-    let Some(raw_panes) = tmux_out(&[
+    let procs = proc::claude_procs();
+    let my_uid = proc::current_uid();
+    let cwd_uid = proc::path_owner_uid(cwd);
+
+    if let Some(raw_panes) = tmux_out(&[
         "list-panes",
         "-a",
         "-F",
-        "#{pane_id}\t#{session_name}\t#{window_index}\t#{pane_current_command}\t#{pane_current_path}",
-    ]) else {
-        return false;
-    };
-    let panes = parse_panes(&raw_panes);
-    let raw_clients = tmux_out(&[
-        "list-clients",
-        "-F",
-        "#{client_pid}\t#{session_name}\t#{client_activity}",
-    ])
-    .unwrap_or_default();
-    let clients = parse_clients(&raw_clients);
-    let attached: HashSet<&str> = clients.iter().map(|c| c.session.as_str()).collect();
+        "#{pane_id}\t#{pane_pid}\t#{session_name}\t#{window_index}\t#{pane_current_command}\t#{pane_current_path}",
+    ]) {
+        let panes = parse_panes(&raw_panes);
+        let raw_clients = tmux_out(&[
+            "list-clients",
+            "-F",
+            "#{client_pid}\t#{session_name}\t#{client_activity}",
+        ])
+        .unwrap_or_default();
+        let clients = parse_clients(&raw_clients);
+        let attached: HashSet<&str> = clients.iter().map(|c| c.session.as_str()).collect();
 
-    let Some(target) = pick_pane(&panes, &attached, pane, cwd) else {
-        return false;
-    };
-    let win_target = format!("{}:{}", target.session, target.window);
-    let _ = Command::new("tmux")
-        .args(["select-window", "-t", &win_target])
-        .output();
-    let _ = Command::new("tmux")
-        .args(["select-pane", "-t", &target.id])
-        .output();
+        if let Some(target) = pick_pane(&panes, &procs, &attached, pane, cwd, my_uid, cwd_uid) {
+            let win_target = format!("{}:{}", target.session, target.window);
+            let _ = Command::new("tmux")
+                .args(["select-window", "-t", &win_target])
+                .output();
+            let _ = Command::new("tmux")
+                .args(["select-pane", "-t", &target.id])
+                .output();
 
-    if let Some(client_pid) = client_for(&clients, &target.session)
-        && focus_client(client_pid)
-    {
-        return true;
+            if let Some(client_pid) = client_for(&clients, &target.session)
+                && focus_chain(&proc::ancestors(client_pid))
+            {
+                return true;
+            }
+
+            let terminal = std::env::var("TERMINAL").unwrap_or_else(|_| FALLBACK_TERMINAL.into());
+            // Started from inside tmux, the app's TMUX would make the new attach refuse to nest.
+            return Command::new(terminal)
+                .env_remove("TMUX")
+                .env_remove("TMUX_PANE")
+                .args(["tmux", "attach-session", "-t", &win_target])
+                .spawn()
+                .is_ok();
+        }
     }
 
-    let terminal = std::env::var("TERMINAL").unwrap_or_else(|_| FALLBACK_TERMINAL.into());
-    // Started from inside tmux, the app's TMUX would make the new attach refuse to nest.
-    Command::new(terminal)
-        .env_remove("TMUX")
-        .env_remove("TMUX_PANE")
-        .args(["tmux", "attach-session", "-t", &win_target])
-        .spawn()
-        .is_ok()
+    // Fallback: a claude process running directly inside a terminal without tmux.
+    let norm = cwd.trim_end_matches('/');
+    procs
+        .iter()
+        .find(|p| {
+            p.cwd.as_deref().map(|c| c.trim_end_matches('/')) == Some(norm)
+                || (p.uid != my_uid && cwd_uid == Some(p.uid))
+        })
+        .is_some_and(|p| focus_chain(&p.ancestors))
 }
 
 #[cfg(test)]
@@ -224,37 +267,73 @@ mod tests {
 
     #[test]
     fn picks_exact_pane_id_first() {
-        let panes =
-            parse_panes("%1\twork\t1\tclaude\t/home/alex\n%2\tplay\t2\tclaude\t/home/alex\n");
+        let panes = parse_panes(
+            "%1\t10\twork\t1\tclaude\t/home/alex\n%2\t20\tplay\t2\tclaude\t/home/alex\n",
+        );
         let attached = HashSet::from(["work"]);
-        let picked = pick_pane(&panes, &attached, "%2", "/home/alex").unwrap();
+        let picked = pick_pane(&panes, &[], &attached, "%2", "/home/alex", 1000, None).unwrap();
         assert_eq!(picked.id, "%2");
         assert_eq!(picked.session, "play");
     }
 
     #[test]
+    fn matches_other_user_claude_under_sudo_by_cwd_owner_uid() {
+        let panes = parse_panes(
+            "%0\t100\tmain\t1\tclaude\t/home/alex\n%41\t956530\tservice\t1\tsudo\t/home/alex\n",
+        );
+        let procs = vec![ClaudeProc {
+            uid: 1001,
+            cwd: None,
+            ancestors: vec![957392, 956929, 956927, 956925, 956530, 23323],
+        }];
+        let attached = HashSet::from(["service"]);
+        let picked = pick_pane(
+            &panes,
+            &procs,
+            &attached,
+            "",
+            "/opt/service",
+            1000,
+            Some(1001),
+        )
+        .unwrap();
+        assert_eq!(picked.id, "%41");
+        assert_eq!(picked.session, "service");
+    }
+
+    #[test]
     fn cwd_match_prefers_claude_and_attached() {
         let panes = parse_panes(
-            "%1\tbg\t1\tbash\t/proj\n%2\tdetached\t1\tclaude\t/proj\n%3\tlive\t2\tclaude\t/proj\n",
+            "%1\t10\tbg\t1\tbash\t/proj\n%2\t20\tdetached\t1\tclaude\t/proj\n%3\t30\tlive\t2\tclaude\t/proj\n",
         );
         let attached = HashSet::from(["live"]);
-        let picked = pick_pane(&panes, &attached, "", "/proj/").unwrap();
+        let picked = pick_pane(&panes, &[], &attached, "", "/proj/", 1000, None).unwrap();
         assert_eq!(picked.id, "%3");
     }
 
     #[test]
     fn trusts_pane_id_after_the_agent_changed_folder() {
-        let panes =
-            parse_panes("%47\twork\t1\tclaude\t/home/alex\n%7\tother\t1\tbash\t/home/alex/notes\n");
-        let picked = pick_pane(&panes, &HashSet::new(), "%47", "/home/alex/notes").unwrap();
+        let panes = parse_panes(
+            "%47\t10\twork\t1\tclaude\t/home/alex\n%7\t20\tother\t1\tbash\t/home/alex/notes\n",
+        );
+        let picked = pick_pane(
+            &panes,
+            &[],
+            &HashSet::new(),
+            "%47",
+            "/home/alex/notes",
+            1000,
+            None,
+        )
+        .unwrap();
         assert_eq!(picked.id, "%47");
     }
 
     #[test]
     fn cwd_match_prefers_any_agent_over_a_shell() {
-        let panes = parse_panes("%1\tlive\t1\tbash\t/proj\n%2\tlive\t2\tagy\t/proj\n");
+        let panes = parse_panes("%1\t10\tlive\t1\tbash\t/proj\n%2\t20\tlive\t2\tagy\t/proj\n");
         let attached = HashSet::from(["live"]);
-        let picked = pick_pane(&panes, &attached, "", "/proj").unwrap();
+        let picked = pick_pane(&panes, &[], &attached, "", "/proj", 1000, None).unwrap();
         assert_eq!(picked.id, "%2");
     }
 
@@ -280,10 +359,5 @@ mod tests {
         let chain = [2363350, 2362784, 2362782, 2070290, 4680];
         let windows = HashMap::from([(2070290, 116), (2362782, 129)]);
         assert_eq!(match_window_id(&chain, &windows), Some(129));
-    }
-
-    #[test]
-    fn parses_ppid_from_proc_status() {
-        assert_eq!(parse_ppid("Name:\tbash\nPid:\t100\nPPid:\t42\n"), Some(42));
     }
 }

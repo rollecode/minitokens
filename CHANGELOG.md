@@ -1,3 +1,7 @@
+### 1.3.7: 2026-12-21
+
+* Fix Open focusing Claude sessions under another Linux user
+
 ### 1.3.6: 2026-12-20
 
 * Fix Open nudging the pinned window
